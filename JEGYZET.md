@@ -18,6 +18,7 @@ Tehát az út: **white-box / kapcsolási rajz alapú modell**, majd a hangszín 
 - E. Gerat, F. Eichas, U. Zölzer: „Virtual analog modeling of a UREI 1176LN dynamic range control system”, 143rd AES Convention, 2017. (white-box modell)
 - Az 1176 kapcsolási rajza nyilvános és jól dokumentált (Rev. A/D/E/F/LN változatok).
 - Thomas Scott Stillwell „1175” JSFX (REAPER-rel jár, BSD-szerű licenc a fejlécben): egyszerű 1176-utánzat – csak ötletforrásnak, nem alapnak.
+- **Tukan NC76 / NC76 S2 / NC76B** (a Tukan „1176”-ja, átnézve 2026-12-15): szintén a Stillwell 1175-kódra épül (azonos változók: runratio/averatio, atcoef/relcoef). Saját kiegészítések: Ratio 2/4/8/12/20 + All In (cratio=12, release ÷10, ×1,4), Attack 20–800 µs, Release 10–1100 ms, PUNCH (+12 ms attack), külső sidechain, TRICK. Nem kapcsolási modell, FET-torzítás nincs benne. Licenc nélküli repó → nem alap, csak összevetésre (pl. hallgatási referencia).
 - A Tukan LA-2KAN/LA-1A valójában ezt az 1175-motort használja (fix 4:1/8:1, lágy térd, release 125 dB/s konstans) – licenc nélküli repó, nem használjuk.
 
 ## Modellezendő jellemzők
