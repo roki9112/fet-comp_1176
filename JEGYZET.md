@@ -1,0 +1,40 @@
+# FET kompresszor (1176-jellegű) – projektjegyzet
+
+Utolsó frissítés: 2026-12-15. Felhasználó: roki9112 (magyarul kommunikál), REAPER 7.8.6, Windows 10.
+Ezt a fájlt olvasd el először. Testvérprojektek: `roki9112/lumen-ol60` (optikai/LA-2A-jellegű, mérésekre illesztve), `roki9112/drum-rooms-vst`, `roki9112/room-lab-vst` (JUCE/CI/JSFX tapasztalatok a JEGYZET.md-kben).
+
+## Cél
+Saját 1176-jellegű FET-kompresszor/limiter plugin. A tervezett hármas: **optikai (Lumen OL-60) + FET (ez) + SSL-jellegű VCA buszkompresszor** – ez lefedi a felhasználó igényeit.
+
+## Miért kapcsolási rajz alapú modell?
+Nyilvános, **paraméterezett, valódi 1176-hardveren mért** adatkészletet nem találtunk (2026-12-15-i keresés). Ami van:
+- **UA 6176 csatornasáv** (benne 1176LN limiter): Martínez Ramírez, Benetos, Reiss – „Deep Learning for Black-Box Modeling of Audio Effects”, zenodo.org/record/3562442 (~968 MB, `AudioMDPI.zip`). Csak gitár/basszus egyes hangok (IDMT-SMT-Audio-Effects), **1 beállítás**, ~0,66 óra. → Hangszín/telítés ellenőrzésére jó, a dinamikára nem.
+- **NAM „outboard capture”-ök a TONE3000-en** (pl. UREI 1176 Rev. A, 1176LN). Egy-egy rögzített beállítás pillanatképe: a hangszínt/torzítást elkapják, a kompresszió időbeli viselkedését alig. → Csak színre, óvatosan; licencüket ellenőrizni.
+- A „1176” nevű ML-adatkészletek többsége **pluginból** készült (pl. Softube FET), nem hardverből.
+
+Tehát az út: **white-box / kapcsolási rajz alapú modell**, majd a hangszín a 6176-os mérésekhez (és ha kell, NAM-felvételekhez) igazítva.
+
+## Szakirodalom / források
+- E. Gerat, F. Eichas, U. Zölzer: „Virtual analog modeling of a UREI 1176LN dynamic range control system”, 143rd AES Convention, 2017. (white-box modell)
+- Az 1176 kapcsolási rajza nyilvános és jól dokumentált (Rev. A/D/E/F/LN változatok).
+- Thomas Scott Stillwell „1175” JSFX (REAPER-rel jár, BSD-szerű licenc a fejlécben): egyszerű 1176-utánzat – csak ötletforrásnak, nem alapnak.
+- A Tukan LA-2KAN/LA-1A valójában ezt az 1175-motort használja (fix 4:1/8:1, lágy térd, release 125 dB/s konstans) – licenc nélküli repó, nem használjuk.
+
+## Modellezendő jellemzők
+- FET mint feszültségvezérelt ellenállás a bemeneti osztóban (feedforward-szerű detektor a kimenet után – az 1176 visszacsatolt-e: ellenőrizni a rajzon), nemlineáris FET-karakterisztika → torzítás nő a gain reductionnel.
+- **Attack** kb. 20 µs – 800 µs, **release** kb. 50 ms – 1,1 s (a gombok: 1 = leglassabb, 7 = leggyorsabb – a régi gépen fordított logika), programfüggő release.
+- **Ratio** gombok: 4, 8, 12, 20 + **all-buttons** mód (jellegzetes torzítás, eltolt küszöb, „pumpálás”).
+- Bemeneti/kimeneti trafó és A-osztályú kimenőfok színe; INPUT gomb egyben a küszöböt is állítja (fix küszöb, a bemenet hajtja bele).
+- Ellenőrzés: a modell statikus görbéje, attack/release idők és THD a publikált adatokkal; hangszín a 6176-os felvételekkel.
+
+## Szabályok
+- **GUI előtt mindig látványterv**, jóváhagyás után kódolás. A Lumen OL-60-nál a felhasználó **fehér előlapot, nagy fekete gombokat** kért; saját elrendezés, saját név – az eredeti UA/UREI előlapot és márkát NEM másoljuk (fekete előlap + UREI logó + ezüst gombok kombináció kerülendő).
+- Licenc nélküli kódot nem használunk alapnak; nincs DRM-megkerülés.
+- Előbb JSFX, utána JUCE VST3/AU a meglévő repók mintájára (statikus MSVC runtime, macos-15-intel runner).
+- JSFX: EEL2 kis/nagybetű-érzéketlen → azonosító-ütközésekre figyelni.
+
+## Következő lépések
+1. Kapcsolási rajz (1176LN Rev. F/LN) összegyűjtése, a jelút és a vezérlőkör leírása.
+2. 6176-os adatkészlet letöltése (felhasználó, a gépén – a munkakörnyezetből zenodo nem érhető el), elemzés.
+3. Látványterv (saját stílus, a Lumen OL-60 családjához illő).
+4. DSP JSFX-ben, mérésekkel összevetve.
