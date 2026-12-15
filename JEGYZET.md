@@ -39,3 +39,7 @@ Tehát az út: **white-box / kapcsolási rajz alapú modell**, majd a hangszín 
 2. 6176-os adatkészlet letöltése (felhasználó, a gépén – a munkakörnyezetből zenodo nem érhető el), elemzés.
 3. Látványterv (saját stílus, a Lumen OL-60 családjához illő).
 4. DSP JSFX-ben, mérésekkel összevetve.
+
+## Látványterv (2026-12-15)
+`mockups/Lumen FL-20 latvanyterv.png` (forrás `mockups/mock_fet.py`, 1124×440) – a Lumen OL-60 testvére: fehér előlap, nagy fekete gombok, sárgaréz névtábla, VU bal oldalt.
+Kezelők: INPUT, OUTPUT (nagy), ATTACK, RELEASE (1–7, 7 = gyors), RATIO nyomógombok 4/8/12/20/ALL, MIX, SC HPF, METER GR/Output, BYPASS. **Jóváhagyásra vár.**
