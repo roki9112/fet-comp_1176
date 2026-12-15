@@ -29,23 +29,29 @@ Tehát az út: **white-box / kapcsolási rajz alapú modell**, majd a hangszín 
 - Ellenőrzés: a modell statikus görbéje, attack/release idők és THD a publikált adatokkal; hangszín a 6176-os felvételekkel.
 
 ## Szabályok
-- **GUI előtt mindig látványterv**, jóváhagyás után kódolás. A Lumen OL-60-nál a felhasználó **fehér előlapot, nagy fekete gombokat** kért; saját elrendezés, saját név – az eredeti UA/UREI előlapot és márkát NEM másoljuk (fekete előlap + UREI logó + ezüst gombok kombináció kerülendő).
+- **GUI előtt mindig látványterv**, jóváhagyás után kódolás. Az eredeti UA/UREI márkát, logót és előlapot NEM másoljuk; a kezelők elrendezése követheti az eredetit (a felhasználó ezt kérte), de a név, a névtábla és a stílus saját (Lumen-család).
 - Licenc nélküli kódot nem használunk alapnak; nincs DRM-megkerülés.
 - Előbb JSFX, utána JUCE VST3/AU a meglévő repók mintájára (statikus MSVC runtime, macos-15-intel runner).
 - JSFX: EEL2 kis/nagybetű-érzéketlen → azonosító-ütközésekre figyelni.
 
-## Következő lépések
-1. Kapcsolási rajz (1176LN Rev. F/LN) összegyűjtése, a jelút és a vezérlőkör leírása.
-2. 6176-os adatkészlet letöltése (felhasználó, a gépén – a munkakörnyezetből zenodo nem érhető el), elemzés.
-3. Látványterv (saját stílus, a Lumen OL-60 családjához illő).
-4. DSP JSFX-ben, mérésekkel összevetve.
+## Következő lépések (aktuális)
+1. ✅ Látványterv – kész, v9 végleges (lásd lent).
+2. ✅ Kapcsolási rajz források összegyűjtve (lásd „Kapcsolási rajzok”).
+3. A felhasználó letölti a gépére: UREI 1176LN gyári kézikönyv PDF + Gyraf rajz (gif) + opcionálisan a 6176 adatkészlet (zenodo 3562442), és az új beszélgetésben megosztja a mappát.
+4. **Revízió kiválasztása a felhasználóval** (rev F vagy rev D).
+5. Kapcsolás elemzése: jelút (bemeneti trafó → FET-osztó → előerősítő → kimenőfok → kimeneti trafó), vezérlőkör (detektor, attack/release RC, ratio hálózat, all-buttons), munkapontok a Gyraf-feszültségekből.
+6. DSP JSFX-ben (előbb JSFX, a felhasználó REAPER-ben tesztel), ellenőrzés: statikus görbe, attack/release idők, THD; hangszín a 6176-os felvételekhez.
+7. Utána JUCE VST3/AU a drum-rooms-vst / room-lab-vst mintájára.
 
-## Látványterv (2026-12-15)
-`mockups/Lumen FL-20 latvanyterv.png` (forrás `mockups/mock_fet.py`, 1124×440) – a Lumen OL-60 testvére: fehér előlap, nagy fekete gombok, sárgaréz névtábla, VU bal oldalt.
-Kezelők: INPUT, OUTPUT (nagy), ATTACK, RELEASE (1–7, 7 = gyors), RATIO nyomógombok 4/8/12/20/ALL, MIX, SC HPF, METER GR/Output, BYPASS. 
-**v2 (felhasználói kérés: a gombok és a VU elrendezése az eredeti szerint):** `mockups/Lumen FL-20 latvanyterv v2.png` (`mock_fet2.py`): balról INPUT, OUTPUT, ATTACK/RELEASE egymás alatt, RATIO oszlop (4/8/12/20/ALL), METER oszlop (GR/+8/+4/OFF), VU jobb oldalt; alul MIX, SC HPF, POWER; v3: BYPASS billenőkapcsoló (IN/BYPASS) a gombsorok alatt (`mockups/Lumen FL-20 latvanyterv v3.png`, `mock_fet3.py`); v4: METER oszlop a VU jobb oldalán; v5: RATIO és METER hézag nélkül egymás alatt lévő világos nyomógombok, a benyomott sötétebb (`mockups/Lumen FL-20 latvanyterv v5.png`, `mock_fet5.py`); v6: BYPASS kapcsoló a METER gombok alatt (`mockups/Lumen FL-20 latvanyterv v6.png`, `mock_fet6.py`); v7: fekete szálcsiszolt előlap, világos feliratok, fekete gombok világos peremmel (`mockups/Lumen FL-20 latvanyterv v7 fekete.png`, `mock_fet7.py`); v8: a RATIO/METER nyomógombok feketék, felirat nélkül, csak a benyomást emulálják; az értékek mellettük (RATIO balra, METER jobbra), a kiválasztott felirat világosabb (`mockups/Lumen FL-20 latvanyterv v8.png`, `mock_fet8.py`); v9: a poti fedele króm (csiszolt, körkörös mintázat), a mutató a krómon sötét, a fekete részen fehér (`mockups/Lumen FL-20 latvanyterv v9.png`, `mock_fet9.py`). Az előlap stílusa (fehér, fekete gombok, sárgaréz tábla) saját marad. 
-
-**VÉGLEGES (a felhasználó jóváhagyta 2026-12-15): v9** – `mockups/Lumen FL-20 latvanyterv v9.png`, forrás `mockups/mock_fet9.py`. A korábbi verziók csak előzménynek maradnak.
+## Látványterv – VÉGLEGES: v9 (jóváhagyva 2026-12-15)
+Fájl: `mockups/Lumen FL-20 latvanyterv v9.png`, forrás `mockups/mock_fet9.py` (pycairo, 1124×440, 2× renderelés). Név: **LUMEN – FET LIMITING AMPLIFIER – MODEL FL-20** (a Lumen OL-60 testvére).
+- Előlap: **fekete szálcsiszolt fém**, rackfülek, felül sárgaréz névtábla; világos (krém) feliratok.
+- Balról jobbra: **INPUT** és **OUTPUT** nagy fekete poti **króm fedéllel** (0–10 skála; a mutató a krómon sötét, a fekete részen fehér) → **ATTACK** és **RELEASE** kis poti egymás alatt (1–7, „7 = FAST”, szintén króm fedél) → **RATIO** nyomógomb-oszlop → **VU-mérő** (krémszínű, GAIN REDUCTION) → **METER** nyomógomb-oszlop.
+- **Nyomógombok:** fekete, hézag nélkül egymás alatt, sötét keretben, **felirat nélkül**; a benyomott gomb mélyebben ül (belső árnyék). Az értékek a gombok mellett: RATIO balra (4, 8, 12, 20, ALL), METER jobbra (GR, +8, +4, OFF); a kiválasztott érték felirata világosabb.
+- **BYPASS:** billenőkapcsoló (IN/BYPASS) a METER oszlop alatt.
+- Alul: **MIX** és **SC HPF** csavarhúzós trim, **POWER** borostyán jelzőlámpa.
+- Funkciók a terv szerint: MIX = párhuzamos kompresszió; SC HPF = szűrő a vezérlőjelen (az eredetin nincs); METER +8/+4 = kimeneti szint a VU-n, OFF = mérő ki.
+- Előzmények: v1 (fehér, VU bal) → v2 eredeti elrendezés → v3 bypass kapcsoló → v4 METER a VU jobb oldalán → v5 tömör gombsor → v6 bypass a METER alatt → v7 fekete szálcsiszolt → v8 fekete, felirat nélküli gombok → v9 króm fedél. Mind a `mockups/`-ban.
 
 ## Kapcsolási rajzok (keresés 2026-12-15)
 Letöltés a felhasználó gépére (a munkakörnyezetből ezek a webhelyek nem tölthetők le) → az asztali appban a projektmappába, onnan olvasom.
@@ -57,3 +63,9 @@ Letöltés a felhasználó gépére (a munkakörnyezetből ezek a webhelyek nem 
 
 Megjegyzések a revíziókhoz (GroupDIY): a 20:1 gomb és a sidechain közötti „T&C” ellenállás revíziónként eltér (rev D: nincs; rev E/Purple MC76/mnats: R63–R64 csomópontból; rev F–K: R87–R42 csomópontból). Rev A-ban a FET egyedül az osztó alsó tagja; később R10 sorosan a FET-tel (max. gain reduction korlát).
 Javasolt célmodell: **rev F (LN, A/B kimenet)** vagy **rev D (A osztályú kimenet)** – a felhasználóval eldönteni.
+
+## Gyakorlati tudnivalók (munkamenet)
+- A felhőben futó munkakörnyezetből **zenodo.org, a gyraf/jblproservice oldalak és a GitHub artifact/release letöltés nem érhető el**; git repóba tett fájl elérhető.
+- A felhasználó gépének mappája csak olyan beszélgetésben érhető el, amely **az asztali appban indult**: ott **+ → Add folder**. Egy korábban a felhőben indult beszélgetést utólag nem lehet a géphez kötni („This session isn't linked to this computer”).
+- Nagy letöltéshez: Free Download Manager vagy aria2 (`aria2c -x 2 -s 2 -c --user-agent="Mozilla/5.0" URL`); a Zenodo „Forbidden”-nel dobhatja a túl sok párhuzamos kapcsolatot → 1–2 szál, vagy Chrome.
+- A felhasználó GitHub-repókat maga hoz létre (privát), utána a session hozzáadja és push-ol.
