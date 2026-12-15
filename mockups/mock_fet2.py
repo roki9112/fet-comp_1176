@@ -1,0 +1,247 @@
+import cairocffi as cairo, math, random
+
+W, H = 1124, 440
+S = 2
+surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W*S, H*S)
+c = cairo.Context(surf); c.scale(S, S)
+random.seed(3)
+
+SANS = "DejaVu Sans Condensed"; SERIF = "DejaVu Serif"
+
+def rr(x, y, w, h, r):
+    c.new_sub_path()
+    c.arc(x+w-r, y+r, r, -math.pi/2, 0); c.arc(x+w-r, y+h-r, r, 0, math.pi/2)
+    c.arc(x+r, y+h-r, r, math.pi/2, math.pi); c.arc(x+r, y+r, r, math.pi, 1.5*math.pi)
+    c.close_path()
+
+def text(s, x, y, size, rgb, font=SANS, bold=True, align="c", spacing=0):
+    c.select_font_face(font, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD if bold else cairo.FONT_WEIGHT_NORMAL)
+    c.set_font_size(size)
+    widths = [c.text_extents(ch)[4] for ch in s]
+    tw = sum(widths) + spacing*(len(s)-1)
+    sx = x - tw/2 if align == "c" else (x - tw if align == "r" else x)
+    for ch, w in zip(s, widths):
+        # engraved: dark shadow below, light above
+        c.set_source_rgba(1, 1, 1, 0.35); c.move_to(sx, y+0.8); c.show_text(ch)
+        c.set_source_rgb(*rgb); c.move_to(sx, y); c.show_text(ch)
+        sx += w + spacing
+
+def screw(x, y, r=7, ang=0.6):
+    g = cairo.RadialGradient(x-2, y-2, 1, x, y, r)
+    g.add_color_stop_rgb(0, .92, .92, .90); g.add_color_stop_rgb(1, .45, .45, .43)
+    c.arc(x, y, r, 0, 2*math.pi); c.set_source(g); c.fill()
+    c.set_source_rgba(0, 0, 0, .55); c.set_line_width(1.6)
+    c.move_to(x - r*.75*math.cos(ang), y - r*.75*math.sin(ang)); c.line_to(x + r*.75*math.cos(ang), y + r*.75*math.sin(ang)); c.stroke()
+
+# ---------- panel: deep teal-green hammertone enamel ----------
+c.set_source_rgb(.10, .10, .10); c.paint()
+g = cairo.LinearGradient(0, 0, 0, H)
+g.add_color_stop_rgb(0, .96, .96, .94); g.add_color_stop_rgb(.5, .92, .92, .90); g.add_color_stop_rgb(1, .86, .86, .84)
+rr(2, 2, W-4, H-4, 6); c.set_source(g); c.fill()
+for _ in range(9000):  # hammertone speckle
+    x, y = random.uniform(4, W-4), random.uniform(4, H-4)
+    c.set_source_rgba(1, 1, 1, random.uniform(.05, .12)) if random.random() < .5 else c.set_source_rgba(0, 0, 0, random.uniform(.008, .025))
+    c.arc(x, y, random.uniform(.6, 2.2), 0, 2*math.pi); c.fill()
+# rack ears
+for ex in (2, W-52):
+    rr(ex, 2, 50, H-4, 6); c.set_source_rgba(0, 0, 0, .05); c.fill()
+    for ey in (48, H-48):
+        rr(ex+12, ey-8, 26, 16, 8); c.set_source_rgb(.25, .25, .25); c.fill()
+c.set_source_rgba(0, 0, 0, .15); c.set_line_width(1)
+for ex in (52, W-52): c.move_to(ex, 4); c.line_to(ex, H-4); c.stroke()
+
+# brass nameplate strip (top)
+px, py, pw, ph = 70, 18, W-140, 54
+g = cairo.LinearGradient(0, py, 0, py+ph)
+g.add_color_stop_rgb(0, .86, .74, .48); g.add_color_stop_rgb(.5, .74, .61, .36); g.add_color_stop_rgb(1, .62, .50, .28)
+rr(px, py, pw, ph, 4); c.set_source(g); c.fill_preserve()
+c.set_source_rgba(0, 0, 0, .5); c.set_line_width(1.2); c.stroke()
+for i in range(0, pw, 2):  # brushed lines
+    c.set_source_rgba(1, 1, 1, random.uniform(0, .06)); c.move_to(px+i, py+1); c.line_to(px+i, py+ph-1); c.stroke()
+screw(px+14, py+ph/2, 5, .3); screw(px+pw-14, py+ph/2, 5, 1.2)
+text("LUMEN", px+52, py+36, 26, (.18, .12, .05), SERIF, True, "l", 4)
+text("FET LIMITING AMPLIFIER", px+pw/2, py+33, 15, (.22, .15, .06), SANS, True, "c", 3)
+text("MODEL FL-20", px+pw-40, py+33, 14, (.22, .15, .06), SANS, True, "r", 2)
+
+CREAM = (.12, .12, .12)
+
+# ---------- VU meter (left) ----------
+mx, my, mw, mh = 752, 100, 300, 300
+rr(mx-8, my-8, mw+16, mh+16, 10); c.set_source_rgb(.06, .06, .06); c.fill()
+g = cairo.LinearGradient(0, my, 0, my+mh)
+g.add_color_stop_rgb(0, .98, .90, .66); g.add_color_stop_rgb(1, .93, .80, .52)
+rr(mx, my, mw, mh, 6); c.set_source(g); c.fill()
+cx, cy, R = mx+mw/2, my+mh-30, 198
+def ang(db):  # -20..+3
+    lo, hi = 10**(-20/20), 10**(3/20)
+    t = (10**(db/20) - lo) / (hi - lo)
+    return math.radians(-138 + t*96)
+c.set_line_width(2); c.set_source_rgb(.15, .12, .08)
+c.arc(cx, cy, R-40, ang(-20), ang(0)); c.stroke()
+c.set_source_rgb(.72, .10, .08); c.set_line_width(6)
+c.arc(cx, cy, R-37, ang(0), ang(3)); c.stroke()
+for db in (-20, -10, -7, -5, -3, -1, 0, 1, 2, 3):
+    a = ang(db); red = db > 0
+    c.set_source_rgb(*((.72, .10, .08) if red else (.15, .12, .08))); c.set_line_width(2)
+    c.move_to(cx + (R-40)*math.cos(a), cy + (R-40)*math.sin(a)); c.line_to(cx + (R-28)*math.cos(a), cy + (R-28)*math.sin(a)); c.stroke()
+    lbl = str(abs(db)) if db != 0 else "0"
+    c.select_font_face(SANS, 0, 1); c.set_font_size(13)
+    e = c.text_extents(lbl); tx, ty = cx + (R-16)*math.cos(a), cy + (R-16)*math.sin(a)
+    c.move_to(tx - e[4]/2, ty + 5); c.show_text(lbl)
+text("VU", cx, my+mh-92, 28, (.15, .12, .08), SERIF, True)
+text("GAIN REDUCTION", cx, my+mh-70, 11, (.15, .12, .08), SANS, True, "c", 2)
+# needle at -6 dB GR
+a = ang(-6)
+c.set_source_rgba(0, 0, 0, .18); c.set_line_width(2.4)
+c.move_to(cx+4, cy+4); c.line_to(cx+4 + (R-30)*math.cos(a), cy+4 + (R-30)*math.sin(a)); c.stroke()
+c.set_source_rgb(.08, .06, .05); c.set_line_width(1.8)
+c.move_to(cx, cy); c.line_to(cx + (R-30)*math.cos(a), cy + (R-30)*math.sin(a)); c.stroke()
+# pivot cover
+rr(mx+20, my+mh-36, mw-40, 26, 4); c.set_source_rgb(.10, .09, .08); c.fill()
+# glass glare
+g = cairo.LinearGradient(mx, my, mx+mw*.6, my+mh*.6)
+g.add_color_stop_rgba(0, 1, 1, 1, .22); g.add_color_stop_rgba(.5, 1, 1, 1, .04); g.add_color_stop_rgba(1, 1, 1, 1, 0)
+rr(mx, my, mw, mh, 6); c.set_source(g); c.fill()
+
+# ---------- knobs ----------
+def knob(x, y, r, val, title, scale_labels, sub=None):
+    # scale ring 0..10
+    for i in range(41):
+        a = math.radians(135 + i*270/40)
+        major = i % 4 == 0
+        r1, r2 = r+8, r+(18 if major else 13)
+        c.set_source_rgb(*CREAM); c.set_line_width(2 if major else 1)
+        c.move_to(x + r1*math.cos(a), y + r1*math.sin(a)); c.line_to(x + r2*math.cos(a), y + r2*math.sin(a)); c.stroke()
+    for i, lb in enumerate(scale_labels):
+        a = math.radians(135 + i*270/(len(scale_labels)-1))
+        c.select_font_face(SANS, 0, 1); c.set_font_size(12); c.set_source_rgb(*CREAM)
+        e = c.text_extents(lb); tx, ty = x + (r+31)*math.cos(a), y + (r+31)*math.sin(a)
+        c.move_to(tx - e[4]/2, ty + 5); c.show_text(lb)
+    # shadow
+    c.arc(x+6, y+9, r+5, 0, 2*math.pi); c.set_source_rgba(0, 0, 0, .25); c.fill()
+    # chrome skirt
+    g = cairo.LinearGradient(x-r, y-r, x+r, y+r)
+    g.add_color_stop_rgb(0, .32, .32, .32); g.add_color_stop_rgb(.5, .10, .10, .10); g.add_color_stop_rgb(1, .03, .03, .03)
+    c.arc(x, y, r+3, 0, 2*math.pi); c.set_source(g); c.fill()
+    # oxblood bakelite cap with flutes
+    rc = r*.78
+    g = cairo.RadialGradient(x-rc*.35, y-rc*.4, 2, x, y, rc*1.1)
+    g.add_color_stop_rgb(0, .30, .30, .30); g.add_color_stop_rgb(.6, .10, .10, .10); g.add_color_stop_rgb(1, .02, .02, .02)
+    n = 18
+    for i in range(n*2):
+        a = 2*math.pi*i/(n*2); rad = rc if i % 2 == 0 else rc*.93
+        px_, py_ = x + rad*math.cos(a), y + rad*math.sin(a)
+        c.line_to(px_, py_) if i else c.move_to(px_, py_)
+    c.close_path(); c.set_source(g); c.fill()
+    c.arc(x, y, rc*.62, 0, 2*math.pi)
+    g2 = cairo.RadialGradient(x-6, y-8, 1, x, y, rc*.62)
+    g2.add_color_stop_rgb(0, .22, .22, .22); g2.add_color_stop_rgb(1, .06, .06, .06)
+    c.set_source(g2); c.fill()
+    # pointer line on skirt + cap
+    a = math.radians(135 + val*270)
+    c.set_source_rgb(.97, .97, .97); c.set_line_width(3.5); c.set_line_cap(cairo.LINE_CAP_ROUND)
+    c.move_to(x + rc*.25*math.cos(a), y + rc*.25*math.sin(a)); c.line_to(x + (r+2)*math.cos(a), y + (r+2)*math.sin(a)); c.stroke()
+    c.set_line_cap(cairo.LINE_CAP_BUTT)
+    text(title, x, y + r + 50, 17, CREAM, SANS, True, "c", 3)
+    if sub: text(sub, x, y + r + 68, 10, (.35, .35, .35), SANS, True, "c", 2)
+
+def toggle(x, y, up, top, bot, title):
+    text(top, x, y-34, 11, CREAM, SANS, True)
+    text(bot, x, y+46, 11, CREAM, SANS, True)
+    g = cairo.RadialGradient(x-3, y-3, 1, x, y, 15)
+    g.add_color_stop_rgb(0, .95, .95, .93); g.add_color_stop_rgb(1, .45, .45, .43)
+    c.arc(x, y, 14, 0, 2*math.pi); c.set_source(g); c.fill()
+    c.arc(x, y, 8, 0, 2*math.pi); c.set_source_rgb(.15, .15, .15); c.fill()
+    ty = y - 26 if up else y + 26
+    c.set_source_rgba(0, 0, 0, .4); c.set_line_width(9); c.set_line_cap(cairo.LINE_CAP_ROUND)
+    c.move_to(x+3, y+3); c.line_to(x+3, ty+3); c.stroke()
+    g = cairo.LinearGradient(x-4, 0, x+4, 0)
+    g.add_color_stop_rgb(0, .55, .55, .53); g.add_color_stop_rgb(.5, .98, .98, .96); g.add_color_stop_rgb(1, .50, .50, .48)
+    c.set_source(g); c.set_line_width(7); c.move_to(x, y); c.line_to(x, ty); c.stroke()
+    c.set_line_cap(cairo.LINE_CAP_BUTT)
+    c.arc(x, ty, 5.5, 0, 2*math.pi); c.set_source_rgb(.92, .92, .90); c.fill()
+    text(title, x, y+66, 12, (.35, .35, .35), SANS, True, "c", 2)
+
+def trim(x, y, val, title):
+    c.arc(x, y, 13, 0, 2*math.pi); c.set_source_rgb(.15, .15, .15); c.fill()
+    g = cairo.RadialGradient(x-3, y-3, 1, x, y, 10)
+    g.add_color_stop_rgb(0, .9, .9, .88); g.add_color_stop_rgb(1, .5, .5, .48)
+    c.arc(x, y, 10, 0, 2*math.pi); c.set_source(g); c.fill()
+    a = math.radians(135 + val*270)
+    c.set_source_rgb(.1, .1, .1); c.set_line_width(2.4)
+    c.move_to(x - 8*math.cos(a), y - 8*math.sin(a)); c.line_to(x + 8*math.cos(a), y + 8*math.sin(a)); c.stroke()
+    for i in range(11):
+        aa = math.radians(135 + i*27)
+        c.set_source_rgb(*CREAM); c.set_line_width(1)
+        c.move_to(x + 16*math.cos(aa), y + 16*math.sin(aa)); c.line_to(x + 20*math.cos(aa), y + 20*math.sin(aa)); c.stroke()
+    text(title, x+32, y+4, 10, (.35, .35, .35), SANS, True, "l", 2) if False else text(title, x+26, y+4, 10, (.35, .35, .35), SANS, True, "l", 2)
+
+
+nums = [str(i) for i in range(0, 11)]
+def medknob(x, y, r, val, title, labels, sub):
+    for i in range(len(labels)):
+        a = math.radians(135 + i*270/(len(labels)-1))
+        c.set_source_rgb(*CREAM); c.set_line_width(1.6)
+        c.move_to(x + (r+6)*math.cos(a), y + (r+6)*math.sin(a)); c.line_to(x + (r+12)*math.cos(a), y + (r+12)*math.sin(a)); c.stroke()
+        c.select_font_face(SANS, 0, 1); c.set_font_size(11)
+        e = c.text_extents(labels[i]); tx, ty = x + (r+22)*math.cos(a), y + (r+22)*math.sin(a)
+        c.move_to(tx - e[4]/2, ty + 4); c.show_text(labels[i])
+    c.arc(x+3, y+5, r+3, 0, 2*math.pi); c.set_source_rgba(0, 0, 0, .25); c.fill()
+    g = cairo.RadialGradient(x-r*.35, y-r*.4, 1, x, y, r*1.1)
+    g.add_color_stop_rgb(0, .32, .32, .32); g.add_color_stop_rgb(.6, .10, .10, .10); g.add_color_stop_rgb(1, .02, .02, .02)
+    c.arc(x, y, r, 0, 2*math.pi); c.set_source(g); c.fill()
+    a = math.radians(135 + val*270)
+    c.set_source_rgb(.97, .97, .97); c.set_line_width(3); c.set_line_cap(cairo.LINE_CAP_ROUND)
+    c.move_to(x + r*.2*math.cos(a), y + r*.2*math.sin(a)); c.line_to(x + (r-3)*math.cos(a), y + (r-3)*math.sin(a)); c.stroke()
+    c.set_line_cap(cairo.LINE_CAP_BUTT)
+    text(title, x, y + r + 32, 13, CREAM, SANS, True, "c", 2)
+    text(sub, x, y + r + 46, 9, (.35, .35, .35), SANS, True, "c", 1)
+
+
+knob(150, 200, 56, .45, "INPUT", nums, "DRIVE / THRESHOLD")
+knob(360, 200, 56, .55, "OUTPUT", nums, "MAKE-UP")
+seven = [str(i) for i in range(1, 8)]
+medknob(512, 150, 24, .5, "ATTACK", seven, "7 = FAST")
+medknob(512, 296, 24, .66, "RELEASE", seven, "7 = FAST")
+
+def button_col(x, title, labels, lit_idx):
+    text(title, x+26, 112, 12, CREAM, SANS, True, "c", 2)
+    for i, lb in enumerate(labels):
+        bx, by, bw, bh = x, 126 + i*40, 52, 28
+        rr(bx+2, by+3, bw, bh, 4); c.set_source_rgba(0, 0, 0, .25); c.fill()
+        lit = (i == lit_idx)
+        g = cairo.LinearGradient(0, by, 0, by+bh)
+        if lit:
+            g.add_color_stop_rgb(0, 1, .86, .45); g.add_color_stop_rgb(1, .93, .62, .12)
+        else:
+            g.add_color_stop_rgb(0, .22, .22, .22); g.add_color_stop_rgb(1, .06, .06, .06)
+        rr(bx, by, bw, bh, 4); c.set_source(g); c.fill()
+        if lit:
+            g2 = cairo.RadialGradient(bx+bw/2, by+bh/2, 5, bx+bw/2, by+bh/2, 42)
+            g2.add_color_stop_rgba(0, 1, .7, .2, .25); g2.add_color_stop_rgba(1, 1, .7, .2, 0)
+            c.arc(bx+bw/2, by+bh/2, 42, 0, 2*math.pi); c.set_source(g2); c.fill()
+        text(lb, bx+bw/2, by+19, 12, (.15, .10, .02) if lit else (.85, .85, .85), SANS, True)
+
+button_col(590, "RATIO", ["4", "8", "12", "20", "ALL"], 0)
+button_col(668, "METER", ["GR", "+8", "+4", "OFF"], 0)
+
+# bottom row: trims, power lamp, bypass
+trim(110, 400, 1.0, "MIX")
+trim(250, 400, .2, "SC HPF")
+lx, ly = 410, 400
+c.arc(lx, ly, 13, 0, 2*math.pi); c.set_source_rgb(.75, .75, .72); c.fill()
+g = cairo.RadialGradient(lx-3, ly-4, 1, lx, ly, 10)
+g.add_color_stop_rgb(0, 1, .93, .6); g.add_color_stop_rgb(.5, .98, .62, .12); g.add_color_stop_rgb(1, .55, .25, .02)
+c.arc(lx, ly, 10, 0, 2*math.pi); c.set_source(g); c.fill()
+g = cairo.RadialGradient(lx, ly, 8, lx, ly, 30)
+g.add_color_stop_rgba(0, 1, .65, .15, .35); g.add_color_stop_rgba(1, 1, .65, .15, 0)
+c.arc(lx, ly, 30, 0, 2*math.pi); c.set_source(g); c.fill()
+text("POWER", lx+24, ly+4, 10, (.35, .35, .35), SANS, True, "l", 2)
+bx, by = 590, 352
+rr(bx+2, by+3, 130, 28, 4); c.set_source_rgba(0, 0, 0, .25); c.fill()
+g = cairo.LinearGradient(0, by, 0, by+28); g.add_color_stop_rgb(0, .22, .22, .22); g.add_color_stop_rgb(1, .06, .06, .06)
+rr(bx, by, 130, 28, 4); c.set_source(g); c.fill()
+text("BYPASS", bx+65, by+19, 12, (.85, .85, .85), SANS, True, "c", 2)
+
+surf.write_to_png("/home/claude/opto/Lumen FL-20 latvanyterv v2.png")
+print("ok")

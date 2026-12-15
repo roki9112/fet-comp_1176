@@ -42,4 +42,5 @@ Tehát az út: **white-box / kapcsolási rajz alapú modell**, majd a hangszín 
 
 ## Látványterv (2026-12-15)
 `mockups/Lumen FL-20 latvanyterv.png` (forrás `mockups/mock_fet.py`, 1124×440) – a Lumen OL-60 testvére: fehér előlap, nagy fekete gombok, sárgaréz névtábla, VU bal oldalt.
-Kezelők: INPUT, OUTPUT (nagy), ATTACK, RELEASE (1–7, 7 = gyors), RATIO nyomógombok 4/8/12/20/ALL, MIX, SC HPF, METER GR/Output, BYPASS. **Jóváhagyásra vár.**
+Kezelők: INPUT, OUTPUT (nagy), ATTACK, RELEASE (1–7, 7 = gyors), RATIO nyomógombok 4/8/12/20/ALL, MIX, SC HPF, METER GR/Output, BYPASS. 
+**v2 (felhasználói kérés: a gombok és a VU elrendezése az eredeti szerint):** `mockups/Lumen FL-20 latvanyterv v2.png` (`mock_fet2.py`): balról INPUT, OUTPUT, ATTACK/RELEASE egymás alatt, RATIO oszlop (4/8/12/20/ALL), METER oszlop (GR/+8/+4/OFF), VU jobb oldalt; alul MIX, SC HPF, POWER, BYPASS. Az előlap stílusa (fehér, fekete gombok, sárgaréz tábla) saját marad. **Jóváhagyásra vár.**
