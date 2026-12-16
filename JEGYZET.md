@@ -77,7 +77,7 @@ Célmodell eldöntve: rev F, kapcsolható rev D kimenőfokkal.
 - A felhasználó GitHub-repókat maga hoz létre (privát), utána a session hozzáadja és push-ol.
 
 ## DSP v0.2 (2026-12-15)
-Fájlok: `jsfx/Effects/Lumen FL-20/` = telepíthető csomag (a Room Lab mintájára): `Lumen FL-20.jsfx` + `gui/panel.png`; az egész mappa megy a REAPER `Effects` mappájába. `Data` mappa nem kell, mert nincs hangfájl, `model/` (C referenciamodell és mérőprogramok). Fordítás: `gcc -O3 full.c -o full -lm`.
+Fájlok: `jsfx/Effects/RKI plugins/1176/` = telepíthető csomag (a Room Lab mintájára): `RKI plugins 1176.jsfx` + `gui/panel.png`; az egész mappa megy a REAPER `Effects` mappájába. `Data` mappa nem kell, mert nincs hangfájl, `model/` (C referenciamodell és mérőprogramok). Fordítás: `gcc -O3 full.c -o full -lm`.
 **A JSFX a felhasználónál REAPER-ben betölt és működik (v0.3.1, 2026-12-15).** A mérések az azonos egyenletű C modellből valók.
 
 ### Felépítés
@@ -126,3 +126,4 @@ Adat: Zenodo 3562442 (`AudioMDPI.zip`, CC BY 4.0, Martínez Ramírez, Benetos, R
 - METER +4/+8: 0 VU = +4 / +8 dBu (-18 / -14 dBFS).
 
 - 2026-12-16: JSFX átmárkázva: desc „RKI 1176”, névtábla: RKI logó + PLUGINS + 1176 + FET LIMITING AMPLIFIER (`mockups/RKI 1176 latvanyterv v10.png`, forrás `mock_fet10.py` = v9 + új névtábla; a `gui/make_panel.py` ebből gyártja a panel.png-t). Fájl- és mappanév (Lumen FL-20) a mentett REAPER-projektek miatt változatlan.
+- 2026-12-16 (este): **teljes átnevezés a felhasználó kérésére** – a régi (fantázia)nevek a fájlnevekből is eltűntek. Telepített hely: `Effects/RKI plugins/1176/`. A REAPER-ben: „RKI plugins 1176”. A régi névvel mentett REAPER-projektek ezért nem találják meg a plugint (a felhasználó tudatosan törli a régieket). Ez felülírja a korábbi „a fájl- és mappanév változatlan” bejegyzéseket.

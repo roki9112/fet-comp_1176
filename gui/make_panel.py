@@ -1,4 +1,4 @@
-# Builds jsfx/Effects/Lumen FL-20/gui/panel.png from the approved design source (v10 = v9 + RKI nameplate).
+# Builds jsfx/Effects/RKI plugins/1176/gui/panel.png from the approved design source (v10 = v9 + RKI nameplate).
 # Top half: everything released / unlit. Bottom half: everything pressed / lit. No pointers, no needle.
 import os,cairocffi as cairo
 here=os.path.dirname(os.path.abspath(__file__));src=open(here+'/../mockups/mock_fet10.py').read()
@@ -22,4 +22,4 @@ for yy,t,opts in((390,"STAGE",("F","D")),(410,"LINK",("ON","OFF"))):
     ns={'__file__':here+'/../mockups/mock_fet10.py'};exec(compile(s,'panel','exec'),ns);return ns['surf']
 a,b=render(False),render(True);o=cairo.ImageSurface(cairo.FORMAT_RGB24,2248,1760);c=cairo.Context(o)
 for k,x in enumerate((a,b)):c.set_source_surface(x,0,880*k);c.paint()
-o.write_to_png(here+'/../jsfx/Effects/Lumen FL-20/gui/panel.png')
+o.write_to_png(here+'/../jsfx/Effects/RKI plugins/1176/gui/panel.png')

@@ -1,4 +1,4 @@
-desc:RKI 1176 - FET Limiting Amplifier (v0.3.2)
+desc:RKI plugins 1176 - FET Limiting Amplifier (v0.3.2)
 author:RKI plugins
 tags:compressor limiter FET dynamics
 // Circuit-derived model of a late-60s/70s FET limiter. Core = 1176LN rev F values;
@@ -459,7 +459,7 @@ u_iw != 2248 ? (
   gfx_set(1, 0.8, 0.4);
   gfx_setfont(1, "Arial", 18);
   gfx_x = 20; gfx_y = 20;
-  gfx_drawstr("Hianyzik: gui/panel.png - a teljes Lumen FL-20 mappat masold az Effects mappaba, majd toltsd ujra a plugint.");
+  gfx_drawstr("Hianyzik: gui/panel.png - az Effects/RKI plugins/1176/gui mappa kell, majd toltsd ujra a plugint.");
 ) : (
   u_sc = min(gfx_w / 1124, gfx_h / 440);
   u_ox = floor((gfx_w - 1124 * u_sc) * 0.5);

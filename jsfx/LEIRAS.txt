@@ -1,14 +1,14 @@
-RKI 1176 v0.3.2 - FET limiter (JSFX, REAPER)
+RKI plugins 1176 v0.3.2 - FET limiter (JSFX, REAPER)
 ============================================
 
 TELEPÍTÉS (Windows és Mac ugyanígy)
 -----------------------------------
 1. A REAPER-ben: Options -> Show REAPER resource path in explorer/finder.
 2. Az "Effects" mappát másold be ebbe a mappába (a meglévővel összeolvad):
-     Effects/Lumen FL-20/Lumen FL-20.jsfx      a plugin
-     Effects/Lumen FL-20/gui/panel.png         a felület képe
-3. REAPER FX-ablak: F5 (vagy indítsd újra a REAPER-t), majd keresd: RKI 1176
-   (A mappa és a fájl neve a régi Lumen FL-20 maradt, hogy a mentett projektek megtalálják.)
+     Effects/RKI plugins/1176/RKI plugins 1176.jsfx      a plugin
+     Effects/RKI plugins/1176/gui/panel.png         a felület képe
+3. REAPER FX-ablak: F5 (vagy indítsd újra a REAPER-t), majd keresd: RKI plugins 1176
+4. A régi Effects/Lumen FL-20 mappa törölhető.
 
 KEZELÉS
 -------
