@@ -1,5 +1,5 @@
-desc:Lumen FL-20 - FET Limiting Amplifier (v0.3.2)
-author:roki9112
+desc:RKI 1176 - FET Limiting Amplifier (v0.3.2)
+author:RKI plugins
 tags:compressor limiter FET dynamics
 // Circuit-derived model of a late-60s/70s FET limiter. Core = 1176LN rev F values;
 // output stage switchable: F (push-pull) / D (single-ended class A).

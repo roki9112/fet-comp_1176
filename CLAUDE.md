@@ -19,7 +19,7 @@ curl -sSL -o AudioMDPI.zip "https://zenodo.org/record/3562442/files/AudioMDPI.zi
 A gyári kézikönyv és a rajzok szerzői jogvédettek: csak saját elemzésre, a repóba ne töltsd fel őket.
 
 ## Szabályok röviden
-- GUI: a végleges terv `mockups/Lumen FL-20 latvanyterv v9.png` (jóváhagyva). Változtatás előtt mindig látványterv.
+- GUI: a végleges terv `mockups/RKI 1176 latvanyterv v10.png` (jóváhagyott v9 + RKI névtábla). Változtatás előtt mindig látványterv.
 - UA/UREI arculatot nem másolunk; a Tukan NC76 / Stillwell 1175 csak összevetésre, nem alap.
 - Revízió eldöntve: **rev F az alap, a rev D kimenőfok kapcsolható** (STAGE F/D).
 - Plugin: `jsfx/Effects/Lumen FL-20/` (az egész mappa megy a REAPER `Effects` mappájába; képek a `gui/` almappában). Referenciamodell és mérések: `model/`.

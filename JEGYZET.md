@@ -124,3 +124,5 @@ Adat: Zenodo 3562442 (`AudioMDPI.zip`, CC BY 4.0, Martínez Ramírez, Benetos, R
 - A v9-hez képest új: a POWER mellett két kis szöveges kapcsoló, **STAGE F/D** és **LINK ON/OFF** (a felhasználó jóváhagyása még kell).
 - Kezelés: függőleges húzás, Shift = finom, görgő, dupla kattintás vagy Ctrl+kattintás = alapérték.
 - METER +4/+8: 0 VU = +4 / +8 dBu (-18 / -14 dBFS).
+
+- 2026-12-16: JSFX átmárkázva: desc „RKI 1176”, névtábla: RKI logó + PLUGINS + 1176 + FET LIMITING AMPLIFIER (`mockups/RKI 1176 latvanyterv v10.png`, forrás `mock_fet10.py` = v9 + új névtábla; a `gui/make_panel.py` ebből gyártja a panel.png-t). Fájl- és mappanév (Lumen FL-20) a mentett REAPER-projektek miatt változatlan.
