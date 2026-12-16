@@ -3,6 +3,9 @@
 Utolsó frissítés: 2026-12-15. Felhasználó: roki9112 (magyarul kommunikál), REAPER 7.8.6, Windows 10.
 Ezt a fájlt olvasd el először. Testvérprojektek: `roki9112/lumen-ol60` (optikai/LA-2A-jellegű, mérésekre illesztve), `roki9112/drum-rooms-vst`, `roki9112/room-lab-vst` (JUCE/CI/JSFX tapasztalatok a JEGYZET.md-kben).
 
+## Márka: RKI plugins (2026-12-16)
+Minden plugin **„RKI plugins”** néven megy (a „Lumen” név helyett a névtáblán). Logó: `assets/brand/` – `rki_logo_black.png` (fekete, átlátszó háttér – világos/sárgaréz felületre), `rki_logo_white.png` (fehér – sötét felületre), `rki_logo_eredeti.jpg` (a felhasználó eredetije). A PNG-k a JPG-ből kivágott raszteres változatok (~508 px); ha lesz SVG/vektoros eredeti, azt használjuk. A névtáblán: logó + „RKI PLUGINS” felirat; a modellnevek (CS-1, OL-60, FL-20, VC-40, VM-70 stb.) maradhatnak. A felhasználó pluginonként még apróbb változtatásokat tervez.
+
 ## Cél
 Saját 1176-jellegű FET-kompresszor/limiter plugin. A tervezett hármas: **optikai (Lumen OL-60) + FET (ez) + SSL-jellegű VCA buszkompresszor** – ez lefedi a felhasználó igényeit.
 
