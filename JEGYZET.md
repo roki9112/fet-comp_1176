@@ -6,6 +6,9 @@ Ezt a fájlt olvasd el először. Testvérprojektek: `roki9112/lumen-ol60` (opti
 ## Márka: RKI plugins (2026-12-16)
 Minden plugin **„RKI plugins”** néven megy (a „Lumen” név helyett a névtáblán). Logó: `assets/brand/` – `rki_logo_black.png` (fekete, átlátszó háttér – világos/sárgaréz felületre), `rki_logo_white.png` (fehér – sötét felületre), `rki_logo_eredeti.jpg` (a felhasználó eredetije). A PNG-k a JPG-ből kivágott raszteres változatok (~508 px); ha lesz SVG/vektoros eredeti, azt használjuk. A névtáblán: **csak a logó, utána kisebb „PLUGINS” felirat** (a logó a névtábla teljes magasságát kitölti, kb. 1 px szegéllyel; a felirat ehhez illő méretű, ritkított betűkkel; „RKI” szöveg nincs, mert a logóban benne van); a modellnevek (CS-1, OL-60, FL-20, VC-40, VM-70 stb.) maradhatnak. A felhasználó pluginonként még apróbb változtatásokat tervez.
 
+
+**Modellnevek (2026-12-16, felhasználói döntés):** a névtáblán a modellnév **egyezzen az eredeti gép modellnevével, gyártónév nélkül**: OL-60 → **LA-2A**, FL-20 → **1176**, VC-40 → **G384** (SSL G-sorozatú buszkompresszor), VM-70 → **670**. CS-1 / CS-1 Bus, Drum Rooms, Room Lab: egyeztetés alatt. Gyártónév/logó (Teletronix, UREI, UA, SSL, Fairchild) nem kerül fel. Megjegyzés: ezek a modellnevek mások védjegyei lehetnek – privát használatra rendben, terjesztés előtt át kell gondolni (pl. „LA-2A style”).
+
 ## Cél
 Saját 1176-jellegű FET-kompresszor/limiter plugin. A tervezett hármas: **optikai (Lumen OL-60) + FET (ez) + SSL-jellegű VCA buszkompresszor** – ez lefedi a felhasználó igényeit.
 
