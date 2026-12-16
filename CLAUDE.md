@@ -7,7 +7,7 @@ A kapcsolási rajzok és mérések NINCSENEK a repóban. Próbáld közvetlenül
 
 ```bash
 mkdir -p docs data && cd docs
-curl -sSLO "https://gyraf.dk/gy_pd/1176/1176sch.gif"                 # Gyraf rev F adaptáció, DC-feszültségekkel
+curl -sSLO "https://gyraf.dk/gy_pd/1176/1176sch.gif"                 # Gyraf-rajz (K-széria, NEM rev F), DC-feszültségekkel
 curl -sSL -o gyraf_partslist.htm "https://gyraf.dk/gy_pd/1176/1176_partslist.htm"
 curl -sSL -o UREI-1176LNmanual.pdf "http://www.jblproservice.com/pdf/Vintage%20JBL-UREI%20Electronics/UREI-1176LNmanual.pdf"   # gyári kézikönyv, rajzok a végén
 # tükör, ha az előző nem megy:
@@ -21,5 +21,6 @@ A gyári kézikönyv és a rajzok szerzői jogvédettek: csak saját elemzésre,
 ## Szabályok röviden
 - GUI: a végleges terv `mockups/Lumen FL-20 latvanyterv v9.png` (jóváhagyva). Változtatás előtt mindig látványterv.
 - UA/UREI arculatot nem másolunk; a Tukan NC76 / Stillwell 1175 csak összevetésre, nem alap.
-- Revízió (rev F vagy rev D) – a felhasználóval eldönteni.
+- Revízió eldöntve: **rev F az alap, a rev D kimenőfok kapcsolható** (STAGE F/D).
+- Plugin: `jsfx/Effects/Lumen FL-20/` (az egész mappa megy a REAPER `Effects` mappájába; képek a `gui/` almappában). Referenciamodell és mérések: `model/`.
 - Előbb JSFX (REAPER), utána JUCE VST3/AU. EEL2 kis/nagybetű-érzéketlen!

@@ -1,0 +1,580 @@
+desc:Lumen FL-20 - FET Limiting Amplifier (v0.3.2)
+author:roki9112
+tags:compressor limiter FET dynamics
+// Circuit-derived model of a late-60s/70s FET limiter. Core = 1176LN rev F values;
+// output stage switchable: F (push-pull) / D (single-ended class A).
+// 0 dBFS peak = +22 dBu, so -18 dBFS = +4 dBu. See JEGYZET.md and model/ for the derivation.
+
+slider1:5<0,10,0.01>-INPUT (drive / threshold)
+slider2:6<0,10,0.01>-OUTPUT (make-up)
+slider3:4<1,7,0.01>-ATTACK (7 = fast)
+slider4:4<1,7,0.01>-RELEASE (7 = fast)
+slider5:0<0,4,1{4,8,12,20,ALL}>-RATIO
+slider6:0<0,1,1{F (push-pull),D (class A)}>-OUTPUT STAGE
+slider7:100<0,100,0.1>-MIX (%)
+slider8:20<20,300,1>-SC HPF (Hz, 20 = off)
+slider9:1<0,1,1{Off,On}>-STEREO LINK
+slider10:0<0,1,1{IN,BYPASS}>-BYPASS
+slider11:0<0,3,1{GR,+8,+4,OFF}>-METER
+
+filename:0,gui/panel.png
+options:gfx_hz=30
+
+in_pin:left input
+in_pin:right input
+out_pin:left output
+out_pin:right output
+
+@init
+kv = 13.79;           // volts per 1.0 full scale
+osf = srate < 50000 ? 4 : srate < 100000 ? 2 : 1;
+hh = 1 / (srate * osf);
+w2 = 2 * $pi;
+
+// FET and circuit constants
+kvp = -2.2;           // pinch-off voltage
+kbeta = 0.004 / (kvp * kvp);
+krs = 27135;          // R6 + source impedance
+krt = 174;            // R15 + R16 (distortion trim)
+krfb = krt + 6800;    // + R21
+kq = 0.635;           // Q-bias trim: 1 dB quiescent drop, as in the factory procedure
+kth20 = 4.2675;       // 20:1 threshold offset from the bias ladder
+kdio = log(0.000000000003);
+knvt = 0.0274;
+ksc = 9.5 * 0.92;     // gain of the GR control amp
+krelpot = 2400000;    // effective release pot: slow end meets the factory 1.1 s
+
+ddx = -krs;
+dds = ddx * 0.5 + 90;
+ddn = ddx + krt * (ddx / 360 - 0.5);
+ddg = 0.5 * ddn;
+
+c27 = 0.00000022;
+c22 = 0.000000022;
+hc27 = hh / c27;
+hc22 = hh / c22;
+hc19 = hh / 0.0000068;
+hl19 = hh / 0.32;
+hv5 = hh / c27;
+kdc1 = 1 - w2 * 1.6 * hh;
+kdc2 = 1 - w2 * 1.5 * hh;
+kt1 = w2 * 6 * hh;
+shp = exp(-w2 * 15400 * hh);
+shz = exp(-w2 * 13200 * hh);
+shg = (1 - shp) / (1 - shz);
+klpf = 1 - exp(-w2 * 45000 * hh);
+klpd = 1 - exp(-w2 * 55000 * hh);
+
+function sat4(x lp ln) local(a) (
+  a = x / (x > 0 ? lp : ln);
+  a *= a; a *= a;
+  x / sqrt(sqrt(1 + a));
+);
+
+function sat8(x lim) local(a) (
+  a = x / lim;
+  a *= a; a *= a; a *= a;
+  x / sqrt(sqrt(sqrt(1 + a)));
+);
+
+// bias and threshold ladder, solved as a network so that ALL shifts the bias as in the hardware
+function calcnet(r) local(rlad rc rl ru ga gb gc ia ib det ic tp lo tot rth) global(vb vtap scg kq ksc kth20) (
+  rlad = r == 4 ? 0 : 2530;
+  rc = 2200 + rlad + 150;
+  rl = 2000 * kq;
+  ru = 2000 * (1 - kq);
+  ga = 1 / rl + 1 / ru + 1 / rc;
+  gb = -1 / ru;
+  gc = 1 / ru + 1 / 10000 + 1 / 3900;
+  ia = -10 / rc;
+  ib = -10 / 10000;
+  det = ga * gc - gb * gb;
+  vb = (ia * gc - gb * ib) / det;
+  ic = (vb + 10) / rc;
+  // ALL: 20:1 side chain with the shifted bias (confirmed on hardware recordings)
+  r == 4 ? ( vtap = vb - kth20; ) : (
+    tp = r == 1 ? 620 : r == 2 ? 1180 : r == 3 ? 2680 : 150;
+    vtap = vb - ic * tp;
+  );
+  lo = r == 1 ? 103000 : r == 2 ? 159000 : r >= 3 ? 227000 : 47000;
+  tot = 283000;
+  rth = lo * (tot - lo) / tot;
+  scg = lo / tot * 76000 / (76000 + rth) * ksc;
+);
+
+// small-signal gain in dB for a gate control voltage (metering)
+function gaindb(vg) local(x ov rr) global(kvp kbeta krs krfb) (
+  x = vg - kvp;
+  ov = 0.5 * (x + sqrt(x * x + 0.0036));
+  rr = 2 * (1 / (2 * kbeta * ov) + 90);
+  20 * log10(rr / (rr + krs) * (1 + krfb * (1 / 360 - 0.5 / rr)));
+);
+
+function chinit() instance(ifet vc va qa qb vf dcx dcy odx ody osx osy ophi olp tlp) global(vb) (
+  ifet = va = qa = qb = dcx = dcy = odx = ody = osx = osy = ophi = olp = tlp = 0;
+  this.ha = this.hb = this.hxa = this.hxb = 0;
+  vc = vf = vb;
+);
+
+// FET divider with bootstrapped source and gate feedback, then the preamp (Q2-Q4)
+function preamp(x)
+  instance(ifet vc vf nn vout)
+  local(g vd icur vs vg xs xd rs rd os od sn fx dfx)
+  global(kvp kbeta krs krt krfb ddx dds ddn ddg) (
+  g = min(0.5 * (vc + vf), 0.45);
+  loop(2,   // warm start: two Newton steps are enough
+    vd = x - krs * ifet;
+    icur = vd / 360 - ifet * 0.5;
+    vs = vd * 0.5 + 90 * ifet;
+    vg = g + 0.5 * (vd + icur * krt);
+    xs = vg - vs - kvp;
+    xd = vg - vd - kvp;
+    rs = sqrt(xs * xs + 0.0036);
+    rd = sqrt(xd * xd + 0.0036);
+    os = 0.5 * (xs + rs);
+    od = 0.5 * (xd + rd);
+    fx = kbeta * (os * os - od * od) - ifet;
+    // d(os^2) = os * (1 + xs/rs) * dx
+    dfx = kbeta * (os * (1 + xs / rs) * (ddg - dds) - od * (1 + xd / rd) * (ddg - ddx)) - 1;
+    ifet -= fx / dfx;
+  );
+  vd = x - krs * ifet;
+  icur = vd / 360 - ifet * 0.5;
+  nn = vd + icur * krt;
+  vout = sat4(vd + icur * krfb, 13, 9.5);
+);
+
+// side chain: ladder, control amp, phase splitter; returns the higher rectifier drive
+function rectin()
+  instance(vout dcx dcy ha hb hxa hxb qa qb side)
+  local(y s ea eb t)
+  global(kdc1 scg schpf kschp) (
+  y = vout - dcx + dcy * kdc1;
+  dcx = vout;
+  dcy = y;
+  schpf ? (
+    t = kschp * (ha + y - hxa); hxa = y; ha = t; y = t;
+    t = kschp * (hb + y - hxb); hxb = y; hb = t; y = t;
+  ) : ( ha = hb = 0; hxa = hxb = y; );
+  s = sat4(y * scg, 13, 13);
+  ea = s - qa;
+  eb = -s - qb;
+  side = ea > eb;
+  side ? ea : eb;
+);
+
+// diode + attack/release network, implicit step
+function control(drv)
+  instance(vc va vf nn qa qb side)
+  local(ifb il k a b d ii u ub xx i0)
+  global(vb vtap rrel rpar rser hc27 hc22 hc19 hl19 hv5 kdio knvt kva) (
+  ifb = (vc - nn - vf) / 4400000;
+  il = (vc - vb) / rrel + ifb;
+  k = kva;
+  a = vc - hc27 * il + va * k;
+  b = hc27 + rser + 60 + hc22 * k;
+  d = vtap + drv - a;
+  ii = 0;
+  d > 0 ? (
+    u = d / knvt + kdio;
+    d > 0.3 ? (
+      i0 = (d - 0.5) / b;
+      ub = log(max(i0, 0.000000001));
+      u = min(u, ub);
+    );
+    d > 0.2 ? (
+      loop(3,
+        xx = exp(u);
+        u -= (b * xx + knvt * (u - kdio) - d) / (b * xx + knvt);
+      );
+    );
+    ii = exp(u);
+  );
+  vc += hc27 * (ii - il);
+  va = (va + hc22 * ii) * k;
+  vf += hv5 * ifb;
+  qa += hc19 * (side ? ii : 0) - hl19 * qa;
+  qb += hc19 * (side ? 0 : ii) - hl19 * qb;
+);
+
+// line amp + output transformer. dstage: 0 = F, 1 = D
+function lineout(x)
+  instance(odx ody osx osy ophi olp)
+  local(y s f y2)
+  global(dstage kdc2 shp shz shg klpf klpd hh w2) (
+  y = x - odx + ody * kdc2;
+  odx = x;
+  ody = y;
+  dstage ? (
+    osx = osy = y;
+    y *= 4.9;
+    y2 = y * y;
+    y += 0.0008 * y2 / (1 + y2 * 0.002);
+    y = sat4(y, 14, 10.5);
+    f = ophi + 0.01;
+    y -= w2 * 8 * (f * (1 + 0.5 * f * f * 156.25) - 0.010078125);
+  ) : (
+    s = shg * (y - shz * osx) + shp * osy;
+    osx = y;
+    osy = s;
+    y = 4.9 * s;
+    y2 = y * y;
+    y -= 0.00002 * y * y2 / (1 + y2 * 0.002);
+    y = sat8(y, 12.5);
+    y -= w2 * 5 * ophi * (1 + 50 * ophi * ophi);
+  );
+  ophi += hh * y;
+  olp += (dstage ? klpd : klpf) * (y - olp);
+  olp * 2.2;
+);
+
+// --- oversampling filter (Kaiser, linear phase), latency 40 samples
+flen = osf * 40 + 1;
+fir = 0;
+bufs = 1024;          // per channel: 128 input history, 1024 output history, 128 dry
+function bess(x) local(s t n) (
+  s = t = 1; n = 1;
+  loop(30, t *= (x / (2 * n)) * (x / (2 * n)); s += t; n += 1;);
+  s;
+);
+osf > 1 ? (
+  fi = 0; fsum = 0;
+  loop(flen,
+    fx = fi - (flen - 1) * 0.5;
+    fr = 2 * fx / (flen - 1);
+    fs = fx == 0 ? 1 / osf : sin($pi * fx / osf) / ($pi * fx);
+    fir[fi] = fs * bess(5.65 * sqrt(max(0, 1 - fr * fr))) / bess(5.65);
+    fsum += fir[fi];
+    fi += 1;
+  );
+  fi = 0;
+  loop(flen, fir[fi] /= fsum; fi += 1;);
+);
+memset(bufs, 0, 4096);
+ipos = 0; opos = 0; dpos = 0;
+pdc_delay = osf > 1 ? 40 : 0;
+pdc_bot_ch = 0;
+pdc_top_ch = 2;
+
+function upsamp(buf ph) local(p c acc) global(fir osf ipos) (
+  p = buf + ipos + 64;     // newest sample, older ones below it
+  c = fir + ph;
+  acc = 0;
+  loop(ph == 0 ? 41 : 40, acc += c[0] * p[0]; c += osf; p -= 1;);
+  acc * osf;
+);
+
+function dnsamp(buf) local(p c acc) global(fir flen opos) (
+  p = buf + 128 + opos + 512;
+  c = fir;
+  acc = 0;
+  loop(flen, acc += c[0] * p[0]; c += 1; p -= 1;);
+  acc;
+);
+
+// all parameter handling; runs on slider changes and, after a GUI change, at the next block
+function upd() (
+  calcnet(slider5);
+  dstage = slider6 > 0.5;
+  tin = 10 ^ (-45 * (1 - slider1 / 10) / 20) * min(slider1, 1) * 0.5;
+  tout = 10 ^ (-32 * (1 - slider2 / 10) / 20) * min(slider2, 1);
+  tmix = slider7 * 0.01;
+  tbyp = slider10 > 0.5 ? 0 : 1;
+  link = slider9 > 0.5;
+  // ATTACK: 19k effective pot with 470R || 22n across the upper part
+  ap = (slider3 - 1) / 6;
+  ra = 19000 * ap;
+  rpar = ra * 470 / (ra + 470) + 0.001;
+  rser = 19000 * (1 - ap);
+  kva = 1 / (1 + hc22 / rpar);
+  // RELEASE: pot with 270k from wiper to the cold end
+  ry = 1 - (slider4 - 1) / 6;
+  rlo = krelpot * (1 - ry);
+  rrel = krelpot * ry + rlo * 270000 / (rlo + 270000) + 1;
+  schpf = slider8 > 20.5;
+  kschp = exp(-w2 * slider8 * hh);
+  ksm = 1 - exp(-1 / (0.01 * srate));
+  kgm = 1 - exp(-1 / (0.06 * srate));
+  kvu = 1 - exp(-1 / (0.065 * srate));
+  ginit ? ( gin = tin; gout = tout; gmix = tmix; gbyp = tbyp; ginit = 0; );
+);
+
+gfx_ext_retina = 1;
+u_dirty = 0;
+vum = 0;
+
+calcnet(slider5);
+cl.chinit();
+cr.chinit();
+gref = gaindb(-2.2319);   // quiescent point of the calibrated bias
+grm = 0;
+ginit = 1;
+
+@slider
+upd();
+
+@block
+u_dirty ? ( u_dirty = 0; upd(); );
+
+@sample
+gin += (tin - gin) * ksm;
+gout += (tout - gout) * ksm;
+gmix += (tmix - gmix) * ksm;
+gbyp += (tbyp - gbyp) * ksm;
+
+inl = spl0;
+inr = spl1;
+bl = bufs;
+br = bufs + 2048;
+
+osf > 1 ? (
+  ipos = (ipos + 1) & 63;
+  bl[ipos] = bl[ipos + 64] = inl;
+  br[ipos] = br[ipos + 64] = inr;
+  dpos = (dpos + 1) & 63;
+  dryl = bl[1152 + ((dpos - 40) & 63)];
+  dryr = br[1152 + ((dpos - 40) & 63)];
+  bl[1152 + dpos] = inl;
+  br[1152 + dpos] = inr;
+) : ( dryl = inl; dryr = inr; );
+
+ph = 0;
+loop(osf,
+  osf > 1 ? (
+    xl = upsamp(bl, ph);
+    xr = upsamp(br, ph);
+  ) : ( xl = inl; xr = inr; );
+
+  // input attenuator and input transformer (LF corner)
+  xl *= kv * gin;
+  xr *= kv * gin;
+  cl.tlp += kt1 * (xl - cl.tlp);
+  cr.tlp += kt1 * (xr - cr.tlp);
+
+  cl.preamp(xl - cl.tlp);
+  cr.preamp(xr - cr.tlp);
+  rdl = cl.rectin();
+  rdr = cr.rectin();
+  link ? ( rdl = rdr = max(rdl, rdr); );
+  cl.control(rdl);
+  cr.control(rdr);
+
+  yl = cl.lineout(cl.vout * gout);
+  yr = cr.lineout(cr.vout * gout);
+
+  osf > 1 ? (
+    opos = (opos + 1) & 511;
+    bl[128 + opos] = bl[128 + opos + 512] = yl;
+    br[128 + opos] = br[128 + opos + 512] = yr;
+    ph == 0 ? ( wetl = dnsamp(bl); wetr = dnsamp(br); );
+  ) : ( wetl = yl; wetr = yr; );
+  ph += 1;
+);
+
+wetl /= kv;
+wetr /= kv;
+wg = gmix * gbyp;
+spl0 = dryl + (wetl - dryl) * wg;
+spl1 = dryr + (wetr - dryr) * wg;
+
+grt = max(0, gref - gaindb(0.5 * min(cl.vc + cl.vf, 0.9)));
+grt = max(grt, gref - gaindb(0.5 * min(cr.vc + cr.vf, 0.9)));
+grm += (grt - grm) * kgm;
+vum += (max(abs(spl0), abs(spl1)) - vum) * kvu;
+
+@gfx 1124 440
+// The panel image holds two states (released on top, pressed/lit below); this code copies the
+// active pieces and draws pointers and needle. Design coordinates: 1124 x 440, drawn at 2x.
+function u_line(x1 y1 x2 y2 w) local(dx dy n) (
+  dx = x2 - x1; dy = y2 - y1;
+  n = w * 0.5 / max(sqrt(dx * dx + dy * dy), 0.001);
+  dx *= n; dy *= n;
+  gfx_triangle(x1 - dy, y1 + dx, x2 - dy, y2 + dx, x2 + dy, y2 - dx, x1 + dy, y1 - dx);
+);
+
+function u_ray(x y a r1 r2 w) local(c s) (   // design units
+  c = cos(a); s = sin(a);
+  u_line(2 * (x + r1 * c), 2 * (y + r1 * s), 2 * (x + r2 * c), 2 * (y + r2 * s), 2 * w);
+);
+
+function u_ptr(x y v rin rcap rout w) local(a) (
+  a = (135 + v * 270) * $pi / 180;
+  gfx_set(0.08, 0.08, 0.08);
+  u_ray(x, y, a, rin, rcap - 2, w * 0.8);
+  gfx_set(0.97, 0.97, 0.97);
+  u_ray(x, y, a, rcap + 3, rout, w);
+);
+
+function u_lit(x y w h) (    // copy a piece of the lit/pressed panel
+  gfx_blit(u_src, 1, 0, x * 2, y * 2 + 880, w * 2, h * 2, x * 2, y * 2, w * 2, h * 2);
+);
+
+function u_in(x y w h) (
+  u_mx >= x && u_mx < x + w && u_my >= y && u_my < y + h;
+);
+
+function u_min(i) ( i == 3 || i == 4 ? 1 : i == 8 ? 20 : 0; );
+function u_max(i) ( i == 3 || i == 4 ? 7 : i == 7 ? 100 : i == 8 ? 300 : 10; );
+function u_def(i) ( i == 1 ? 5 : i == 2 ? 6 : i == 7 ? 100 : i == 8 ? 20 : 4; );
+
+function u_norm(i) (
+  i == 8 ? log(slider8 / 20) / log(15) : (slider(i) - u_min(i)) / (u_max(i) - u_min(i));
+);
+
+function u_put(i v) (
+  slider(i) = v;
+  slider_automate(2 ^ (i - 1));
+  u_dirty = 1;
+);
+
+function u_setn(i n) (
+  n = max(0, min(1, n));
+  u_put(i, i == 8 ? 20 * 15 ^ n : u_min(i) + n * (u_max(i) - u_min(i)));
+);
+
+function u_near(x y r) ( sqr(u_mx - x) + sqr(u_my - y) < r * r; );
+
+function u_hit() (
+  u_near(150, 200, 60) ? 1 : u_near(360, 200, 60) ? 2 :
+  u_near(512, 150, 30) ? 3 : u_near(512, 296, 30) ? 4 :
+  u_near(110, 400, 18) ? 7 : u_near(250, 400, 18) ? 8 : 0;
+);
+
+// REAPER puts the PNG of the filename:0 line into image 0; explicit loading is only a fallback
+u_iw != 2248 ? (
+  u_src = 0;
+  gfx_blit(0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 1);
+  u_iw = u_ih = 0;
+  gfx_getimgdim(0, u_iw, u_ih);
+  u_iw != 2248 ? (
+    u_src = 1;
+    u_tries < 3 ? ( u_tries += 1; gfx_loadimg(1, "gui/panel.png"); );
+    gfx_getimgdim(1, u_iw, u_ih);
+  );
+);
+
+u_iw != 2248 ? (
+  gfx_set(0.1, 0.1, 0.1);
+  gfx_rect(0, 0, gfx_w, gfx_h);
+  gfx_set(1, 0.8, 0.4);
+  gfx_setfont(1, "Arial", 18);
+  gfx_x = 20; gfx_y = 20;
+  gfx_drawstr("Hianyzik: gui/panel.png - a teljes Lumen FL-20 mappat masold az Effects mappaba, majd toltsd ujra a plugint.");
+) : (
+  u_sc = min(gfx_w / 1124, gfx_h / 440);
+  u_ox = floor((gfx_w - 1124 * u_sc) * 0.5);
+  u_oy = floor((gfx_h - 440 * u_sc) * 0.5);
+  u_mx = (mouse_x - u_ox) / u_sc;
+  u_my = (mouse_y - u_oy) / u_sc;
+
+  // --- mouse
+  u_btn = mouse_cap & 1;
+  u_btn && !u_last ? (
+    u_now = time_precise();
+    u_cap = u_hit();
+    u_cap ? (
+      (u_now - u_tclk < 0.3 && u_cap == u_pcap) || (mouse_cap & 4) ? (
+        u_put(u_cap, u_def(u_cap));
+        u_show = u_cap; u_tshow = u_now;
+        u_pcap = u_cap;
+        u_cap = 0;
+      ) : (
+        u_pcap = u_cap;
+        u_val = u_norm(u_cap);
+        u_ly = mouse_y;
+      );
+      u_tclk = u_now;
+    ) : u_in(560, 124, 88, 200) ? (
+      u_put(5, min(4, floor((u_my - 124) / 40)));
+    ) : u_in(992, 124, 92, 160) ? (
+      u_put(11, min(3, floor((u_my - 124) / 40)));
+    ) : u_in(985, 300, 54, 98) ? (
+      u_put(10, slider10 > 0.5 ? 0 : 1);
+    ) : u_in(508, 379, 136, 16) ? (
+      u_put(6, slider6 > 0.5 ? 0 : 1);
+    ) : u_in(508, 399, 136, 16) ? (
+      u_put(9, slider9 > 0.5 ? 0 : 1);
+    );
+  );
+  u_btn && u_cap ? (
+    mouse_y != u_ly ? (
+      u_val += (u_ly - mouse_y) / u_sc / (mouse_cap & 8 ? 1500 : 200);
+      u_val = max(0, min(1, u_val));
+      u_ly = mouse_y;
+      u_setn(u_cap, u_val);
+    );
+    u_show = u_cap; u_tshow = time_precise();
+  );
+  !u_btn ? ( u_cap = 0; );
+  u_last = u_btn;
+  mouse_wheel != 0 ? (
+    u_h = u_hit();
+    u_h ? (
+      u_setn(u_h, u_norm(u_h) + mouse_wheel / 120 * (mouse_cap & 8 ? 0.002 : 0.02));
+      u_show = u_h; u_tshow = time_precise();
+    );
+    mouse_wheel = 0;
+  );
+
+  // --- draw at 2x into an offscreen image
+  gfx_getimgdim(2, u_bw, u_bh);
+  u_bw != 2248 ? ( gfx_setimgdim(2, 2248, 880); );
+  gfx_dest = 2;
+  gfx_a = 1;
+  gfx_mode = 0;
+  gfx_blit(u_src, 1, 0, 0, 0, 2248, 880, 0, 0, 2248, 880);
+
+  u_r = floor(slider5 + 0.5);
+  u_lit(608, 124 + u_r * 40, 40, 40);
+  u_lit(558, 124 + u_r * 40, 44, 40);
+  u_m = floor(slider11 + 0.5);
+  u_lit(992, 124 + u_m * 40, 40, 40);
+  u_lit(1037, 124 + u_m * 40, 46, 40);
+  slider10 > 0.5 ? u_lit(994, 312, 38, 66);
+  u_lit(slider6 > 0.5 ? 609 : 575, 379, 26, 14);
+  u_lit(slider9 > 0.5 ? 573 : 607, 399, 31, 14);
+
+  u_ptr(150, 200, u_norm(1), 5.2, 28.8, 58, 3.5);
+  u_ptr(360, 200, u_norm(2), 5.2, 28.8, 58, 3.5);
+  u_ptr(512, 150, u_norm(3), 2.4, 14.4, 21, 3);
+  u_ptr(512, 296, u_norm(4), 2.4, 14.4, 21, 3);
+  gfx_set(0.1, 0.1, 0.1);
+  u_ray(110, 400, (135 + u_norm(7) * 270) * $pi / 180, -8, 8, 2.4);
+  u_ray(250, 400, (135 + u_norm(8) * 270) * $pi / 180, -8, 8, 2.4);
+
+  // --- VU needle: GR, or output level with 0 VU = +8 / +4 dBu
+  u_db = u_m == 0 ? (slider10 > 0.5 ? 0 : -grm) :
+         u_m == 3 ? -60 :
+         20 * log10(max(vum, 0.000001) * 1.5708) + (u_m == 1 ? 14 : 18);
+  u_t = (10 ^ (u_db / 20) - 0.1) / 1.312538;
+  u_a = (-138 + max(-0.02, min(1.03, u_t)) * 96) * $pi / 180;
+  gfx_set(0, 0, 0, 0.18);
+  u_ray(830, 374, u_a, 0, 168, 2.4);
+  gfx_set(0.08, 0.06, 0.05, 1);
+  u_ray(826, 370, u_a, 0, 168, 1.8);
+  u_m == 3 ? ( gfx_set(0, 0, 0, 0.45); gfx_rect(1352, 200, 600, 600); );
+  gfx_a = 1;
+  gfx_blit(u_src, 1, 0, 1392, 728, 520, 52, 1392, 728, 520, 52);   // pivot cover
+
+  // value read-out on the pivot cover while a knob is being moved
+  u_show && time_precise() - u_tshow < 1.2 ? (
+    gfx_setfont(1, "Arial", 30, 'b');
+    gfx_set(0.95, 0.88, 0.68);
+    u_show == 1 ? sprintf(#u_s, "INPUT  %.2f", slider1) :
+    u_show == 2 ? sprintf(#u_s, "OUTPUT  %.2f", slider2) :
+    u_show == 3 ? sprintf(#u_s, "ATTACK  %.2f", slider3) :
+    u_show == 4 ? sprintf(#u_s, "RELEASE  %.2f", slider4) :
+    u_show == 7 ? sprintf(#u_s, "MIX  %.0f %%", slider7) :
+    slider8 > 20.5 ? sprintf(#u_s, "SC HPF  %.0f Hz", slider8) : strcpy(#u_s, "SC HPF  OFF");
+    gfx_measurestr(#u_s, u_tw, u_th);
+    gfx_x = 1652 - u_tw * 0.5;
+    gfx_y = 754 - u_th * 0.5;
+    gfx_drawstr(#u_s);
+  );
+
+  gfx_dest = -1;
+  gfx_a = 1;
+  gfx_set(0.04, 0.04, 0.04);
+  gfx_rect(0, 0, gfx_w, gfx_h);
+  gfx_blit(2, 1, 0, 0, 0, 2248, 880, u_ox, u_oy, 1124 * u_sc, 440 * u_sc);
+);
