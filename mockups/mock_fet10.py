@@ -70,7 +70,7 @@ _lg = cairo.ImageSurface.create_from_png(os.path.join(os.path.dirname(os.path.ab
 _lh = ph - 8; _ls = _lh / _lg.get_height()
 c.save(); c.translate(px+30, py+4); c.scale(_ls, _ls); c.set_source_surface(_lg, 0, 0); c.paint_with_alpha(.85); c.restore()
 text("PLUGINS", px+30 + _lg.get_width()*_ls + 9, py+33, 13, (.18, .12, .05), SANS, True, "l", 3.5)
-text("1176", px+pw/2, py+38, 30, (.18, .12, .05), SERIF, True, "c", 6)
+text("UREI 1176LN", px+pw/2, py+38, 30, (.18, .12, .05), SERIF, True, "c", 6)
 text("FET LIMITING AMPLIFIER", px+pw-32, py+33, 11.5, (.22, .15, .06), SANS, True, "r", 2.5)
 
 CREAM = (.90, .88, .82)

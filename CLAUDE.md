@@ -22,5 +22,5 @@ A gyári kézikönyv és a rajzok szerzői jogvédettek: csak saját elemzésre,
 - GUI: a végleges terv `mockups/RKI 1176 latvanyterv v10.png` (jóváhagyott v9 + RKI névtábla). Változtatás előtt mindig látványterv.
 - UA/UREI arculatot nem másolunk; a Tukan NC76 / Stillwell 1175 csak összevetésre, nem alap.
 - Revízió eldöntve: **rev F az alap, a rev D kimenőfok kapcsolható** (STAGE F/D).
-- Plugin: `jsfx/Effects/RKI plugins/1176/` (az egész mappa megy a REAPER `Effects` mappájába; képek a `gui/` almappában). Referenciamodell és mérések: `model/`.
+- Plugin: `jsfx/Effects/RKI plugins/UREI 1176LN/` (az egész mappa megy a REAPER `Effects` mappájába; képek a `gui/` almappában). Referenciamodell és mérések: `model/`.
 - Előbb JSFX (REAPER), utána JUCE VST3/AU. EEL2 kis/nagybetű-érzéketlen!
