@@ -15,9 +15,9 @@ def render(on):
     k=s.index("surf.write_to_png");s=s[:k]
     lit="CREAM" if on else "(.42, .42, .41)"
     s+=f'''
-for yy,t,opts in((390,"STAGE",("F","D")),(410,"LINK",("ON","OFF"))):
-    text(t,512,yy,10,(.62,.62,.60),SANS,True,"l",2)
-    for q,o in enumerate(opts): text(o,588+q*34,yy,11,{lit},SANS,True,"c",1)
+for yy,t,opts in((382,"STAGE",("F","D")),(401,"LINK",("ON","OFF")),(420,"SIDE CH",("INT","EXT"))):
+    text(t,512,yy,10,(.62,.62,.60),SANS,True,"l",1.5)
+    for q,o in enumerate(opts): text(o,592+q*34,yy,11,{lit},SANS,True,"c",1)
 '''
     ns={'__file__':here+'/../mockups/mock_fet10.py'};exec(compile(s,'panel','exec'),ns);return ns['surf']
 a,b=render(False),render(True);o=cairo.ImageSurface(cairo.FORMAT_RGB24,2248,1760);c=cairo.Context(o)

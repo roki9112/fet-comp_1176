@@ -1,4 +1,4 @@
-desc:RKI plugins UREI 1176LN - FET Limiting Amplifier (v0.3.2)
+desc:RKI plugins UREI 1176LN - FET Limiting Amplifier (v0.4)
 author:RKI plugins
 tags:compressor limiter FET dynamics
 // Circuit-derived model of a late-60s/70s FET limiter. Core = 1176LN rev F values;
@@ -16,12 +16,15 @@ slider8:20<20,300,1>-SC HPF (Hz, 20 = off)
 slider9:1<0,1,1{Off,On}>-STEREO LINK
 slider10:0<0,1,1{IN,BYPASS}>-BYPASS
 slider11:0<0,3,1{GR,+8,+4,OFF}>-METER
+slider12:0<0,1,1{Internal,Key 3/4}>-SIDE CHAIN
 
 filename:0,gui/panel.png
 options:gfx_hz=30
 
 in_pin:left input
 in_pin:right input
+in_pin:key left
+in_pin:key right
 out_pin:left output
 out_pin:right output
 
@@ -231,7 +234,7 @@ function lineout(x)
 // --- oversampling filter (Kaiser, linear phase), latency 40 samples
 flen = osf * 40 + 1;
 fir = 0;
-bufs = 1024;          // per channel: 128 input history, 1024 output history, 128 dry
+bufs = 1024;          // per channel: 128 input history, 1024 output history, 128 dry, 128 key history (from 1216)
 function bess(x) local(s t n) (
   s = t = 1; n = 1;
   loop(30, t *= (x / (2 * n)) * (x / (2 * n)); s += t; n += 1;);
@@ -281,6 +284,7 @@ function upd() (
   tmix = slider7 * 0.01;
   tbyp = slider10 > 0.5 ? 0 : 1;
   link = slider9 > 0.5;
+  key_t = slider12 > 0.5;
   // ATTACK: 19k effective pot with 470R || 22n across the upper part
   ap = (slider3 - 1) / 6;
   ra = 19000 * ap;
@@ -324,6 +328,11 @@ gbyp += (tbyp - gbyp) * ksm;
 
 inl = spl0;
 inr = spl1;
+// external key: a second FET stage on the same control voltage, so the loop stays a feedback loop
+key_t != key_on ? (
+  key_on = key_t;
+  key_on ? ( kyl.ifet = cl.ifet; kyr.ifet = cr.ifet; kyl.tlp = kyr.tlp = 0; memset(bufs + 1216, 0, 128); memset(bufs + 3264, 0, 128); );
+);
 bl = bufs;
 br = bufs + 2048;
 
@@ -336,6 +345,7 @@ osf > 1 ? (
   dryr = br[1152 + ((dpos - 40) & 63)];
   bl[1152 + dpos] = inl;
   br[1152 + dpos] = inr;
+  key_on ? ( bl[1216 + ipos] = bl[1280 + ipos] = spl2; br[1216 + ipos] = br[1280 + ipos] = spl3; );
 ) : ( dryl = inl; dryr = inr; );
 
 ph = 0;
@@ -353,14 +363,23 @@ loop(osf,
 
   cl.preamp(xl - cl.tlp);
   cr.preamp(xr - cr.tlp);
+  vol = cl.vout; vor = cr.vout;
+  key_on ? (
+    osf > 1 ? ( xl = upsamp(bl + 1216, ph); xr = upsamp(br + 1216, ph); ) : ( xl = spl2; xr = spl3; );
+    xl *= kv * gin; xr *= kv * gin;
+    kyl.tlp += kt1 * (xl - kyl.tlp); kyr.tlp += kt1 * (xr - kyr.tlp);
+    kyl.vc = cl.vc; kyl.vf = cl.vf; kyr.vc = cr.vc; kyr.vf = cr.vf;
+    kyl.preamp(xl - kyl.tlp); kyr.preamp(xr - kyr.tlp);
+    cl.vout = kyl.vout; cr.vout = kyr.vout;            // the rectifier listens to the key
+  );
   rdl = cl.rectin();
   rdr = cr.rectin();
   link ? ( rdl = rdr = max(rdl, rdr); );
   cl.control(rdl);
   cr.control(rdr);
 
-  yl = cl.lineout(cl.vout * gout);
-  yr = cr.lineout(cr.vout * gout);
+  yl = cl.lineout(vol * gout);
+  yr = cr.lineout(vor * gout);
 
   osf > 1 ? (
     opos = (opos + 1) & 511;
@@ -490,10 +509,12 @@ u_iw != 2248 ? (
       u_put(11, min(3, floor((u_my - 124) / 40)));
     ) : u_in(985, 300, 54, 98) ? (
       u_put(10, slider10 > 0.5 ? 0 : 1);
-    ) : u_in(508, 379, 136, 16) ? (
+    ) : u_in(508, 371, 136, 18) ? (
       u_put(6, slider6 > 0.5 ? 0 : 1);
-    ) : u_in(508, 399, 136, 16) ? (
+    ) : u_in(508, 390, 136, 18) ? (
       u_put(9, slider9 > 0.5 ? 0 : 1);
+    ) : u_in(508, 409, 136, 18) ? (
+      u_put(12, slider12 > 0.5 ? 0 : 1);
     );
   );
   u_btn && u_cap ? (
@@ -531,8 +552,9 @@ u_iw != 2248 ? (
   u_lit(992, 124 + u_m * 40, 40, 40);
   u_lit(1037, 124 + u_m * 40, 46, 40);
   slider10 > 0.5 ? u_lit(994, 312, 38, 66);
-  u_lit(slider6 > 0.5 ? 609 : 575, 379, 26, 14);
-  u_lit(slider9 > 0.5 ? 573 : 607, 399, 31, 14);
+  u_lit(slider6 > 0.5 ? 613 : 579, 371, 26, 14);
+  u_lit(slider9 > 0.5 ? 577 : 611, 390, 31, 14);
+  u_lit(slider12 > 0.5 ? 611 : 577, 409, 31, 14);
 
   u_ptr(150, 200, u_norm(1), 5.2, 28.8, 58, 3.5);
   u_ptr(360, 200, u_norm(2), 5.2, 28.8, 58, 3.5);
